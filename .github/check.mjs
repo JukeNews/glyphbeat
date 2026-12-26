@@ -104,7 +104,7 @@ function localFiles(root) {
   return result;
 }
 
-export function inspectRepository(root, { files, requireAllFiles = true, checkHistory = true } = {}) {
+export function inspectRepository(root, { files, requireAllFiles = true, checkHistory = true, allowedAliases = [] } = {}) {
   const findings = [];
   let inGit = false;
   if (!files) {
@@ -133,7 +133,7 @@ export function inspectRepository(root, { files, requireAllFiles = true, checkHi
     for (const row of rows) {
       const [sha, authorName, authorEmail, committerName, committerEmail] = row.trim().split('\x1f');
       const commit = { author: { name: authorName, email: authorEmail }, committer: { name: committerName, email: committerEmail } };
-      for (const issue of inspectCommit(commit)) findings.push({ ...issue, commit: sha });
+      for (const issue of inspectCommit(commit, { allowedAliases })) findings.push({ ...issue, commit: sha });
     }
   }
   return { ok: findings.length === 0, files: uniqueFiles.length, findings };
@@ -1887,7 +1887,7 @@ test('default score export allowlists musical data and never carries input metad
   }
 });
 test('repository layout, runtime network policy, and reachable identities are private',()=>{
-  const report=inspectRepository(root);
+  const report=inspectRepository(root, { allowedAliases: ['Juke'] });
   assert.equal(report.ok,true,JSON.stringify(report.findings));
   assert.match(appHtml,/connect-src 'none'/);
   assert.doesNotMatch(appHtml,/\b(?:localStorage|sessionStorage|indexedDB)\b/);
