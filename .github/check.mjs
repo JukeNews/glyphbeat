@@ -2096,7 +2096,7 @@ test('syntax phrasing articulates breath boundaries without altering raw, and fi
   assert.ok(avg(breathNotes)<avg(normalNotes),'punctuation boundaries should articulate shorter durations');
 });
 
-test('MP3 encoder validates input, handles silence/non-finite values, emits valid MPEG-1 Layer III frames, and decodes cleanly',async()=>{
+test('MP3 encoder validates input, handles silence/non-finite values, and emits valid MPEG-1 Layer III frames',async(t)=>{
   const {encodeMp3,renderMp3}=modules['../src/audio.js'];
   assert.throws(()=>encodeMp3({length:10,numberOfChannels:2,sampleRate:44100.5,getChannelData:()=>new Float32Array(10)}),/positive whole number/);
   await assert.rejects(renderMp3({beats:4,bpm:120,tracks:{}},{},44100.5),/whole-number MP3 sample rate/);
@@ -2115,16 +2115,20 @@ test('MP3 encoder validates input, handles silence/non-finite values, emits vali
   assert.equal(mp3Bytes[0],0xff);assert.equal(mp3Bytes[1]&0xfe,0xfa);
   assert.ok(mp3Bytes.length>15000);
 
-  let hasFfmpeg=false;
-  try{execFileSync('ffmpeg',['-version'],{stdio:'ignore'});hasFfmpeg=true;}catch{}
-  if(hasFfmpeg){
+  await t.test('FFmpeg decodes the generated MP3 above 45 dB SNR', (t)=>{
+    try {
+      execFileSync('ffmpeg',['-version'],{stdio:'ignore'});
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return t.skip('FFmpeg is not installed');
+    }
     const decodedBuf=execFileSync('ffmpeg',['-v','error','-i','pipe:0','-f','f32le','pipe:1'],{input:mp3Bytes,maxBuffer:8*1024*1024});
     const dec=new Float32Array(decodedBuf.buffer,decodedBuf.byteOffset,decodedBuf.byteLength/4);
     let sig=0,err=0;
     for(let i=10000;i<30000;i++){sig+=L[i]**2;err+=(L[i]-dec[(i+1057)*2])**2;}
     const snr=10*Math.log10(sig/err);
     assert.ok(snr>45,`expected >45 dB tonal SNR, got ${snr.toFixed(2)} dB`);
-  }
+  });
 });
 
 test('MP3 export button snapshots the mix and locks both audio export buttons while encoding',async()=>{
