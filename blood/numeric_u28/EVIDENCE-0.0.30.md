@@ -3,6 +3,7 @@
 This is a newly developed, optional **generic unsigned 28-bit numerical
 codec** research canary. It is not an existing Glyphbeat component migration,
 media-format qualification, browser integration or end-user release.
+For the later fourth-host receipt, see the [superseding four-host evidence note](https://github.com/JukeNews/glyphbeat/blob/docs/blood-0.0.30-numeric-four-host-receipts/blood/numeric_u28/EVIDENCE-0.0.30.md).
 
 The base application commit was `e2a1d7259f998859a89c61570007585e80c70ee4`.
 The initial detached macOS candidate added the pure scalar component and its
@@ -42,7 +43,7 @@ All three generated the **same** public C header SHA-256:
 
 | Host | Official archive SHA-256 | Matched standard-store SHA-256 | Actual linked library SHA-256 |
 | --- | --- | --- | --- |
-| macOS ARM64 | `undefined` | `undefined` | `fcafd49be7952ac2798b9aa5de400f863b7944d4f385dfb99c25adddf59524a3` |
+| macOS ARM64 | `302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed` | `200a672d7c351b09bdfee10c856b131f05e7f9937d4a1aa6e0e0f8a2844b9024` | `fcafd49be7952ac2798b9aa5de400f863b7944d4f385dfb99c25adddf59524a3` |
 | Windows x64 | `cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec` | `d38ca5365b9f53000c72fba54d249bae3fe527cb021a64beb2f229758f86518e` | `14afcb59b0dc36095fadfca4e3abda7cc834754e78f646c431bd0c2009ee49ce` |
 | Linux ARM64 | `db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387` | `07907a13f59d6c757905e263680cfd702aa2190943c924c059077da155757414` | `7fd6502b7c914fb17afd0cc4de569a454d556596e19ce61a9577b69dd0c865ec` |
 
