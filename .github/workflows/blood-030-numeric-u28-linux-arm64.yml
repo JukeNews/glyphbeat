@@ -1,0 +1,40 @@
+name: Glyphbeat detached generic unsigned numerical codec Blood 0.0.30 Linux ARM64
+on:
+  push:
+    branches: ['experiment/blood-0.0.30-numeric-u28-linux-arm64']
+    paths: ['blood/numeric_u28/linux030/**', '.github/workflows/blood-030-numeric-u28-linux-arm64.yml']
+permissions:
+  contents: read
+concurrency:
+  group: glyphbeat-numeric-u28-030-linux-arm64-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-arm64:
+    if: github.repository == 'JukeNews/glyphbeat' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-0.0.30-numeric-u28-linux-arm64'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /blood/numeric_u28/
+          sparse-checkout-cone-mode: false
+      - name: Verify official compiler and run detached synthetic numerical checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = '720598ceeaeacf5f208937cfa36cec4e4fb8249b'
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = aarch64
+          export BLOOD_CC="$(command -v clang-18)"
+          "$BLOOD_CC" --version
+          "$BLOOD_CC" -dumpmachine | grep -E '^aarch64'
+          command -v ld.lld-18
+          work="$(mktemp -d "$RUNNER_TEMP/glyph-u28-arm030.XXXXXX")"
+          archive="$work/blood-arm64.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387 "$archive" | sha256sum -c -
+          python3 -B blood/numeric_u28/linux030/run_linux.py "$archive" "$work"
