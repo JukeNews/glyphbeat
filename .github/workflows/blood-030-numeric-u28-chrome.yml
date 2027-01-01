@@ -1,0 +1,51 @@
+name: Glyphbeat detached generic scalar Blood 0.0.30 headless Chrome
+on:
+  push:
+    branches: ['experiment/blood-0.0.30-numeric-u28-chrome']
+    paths: ['blood/numeric_u28/chrome030/**', '.github/workflows/blood-030-numeric-u28-chrome.yml']
+permissions:
+  contents: read
+concurrency:
+  group: glyphbeat-numeric-chrome-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  detached-numeric-headless-chrome:
+    if: github.repository == 'JukeNews/glyphbeat' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-0.0.30-numeric-u28-chrome'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /blood/numeric_u28/
+            /.github/workflows/blood-030-numeric-u28-chrome.yml
+            /LICENSE
+          sparse-checkout-cone-mode: false
+      - name: Byte-identical detached wasm module, installed headless Chrome scalar validation and bounded timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 08fdad23bb3691e3b029d0d9fc75759f4f870eed
+          test ! -e index.html
+          export BLOOD_CC="$(command -v clang-18)"
+          if command -v wasm-ld-18 >/dev/null 2>&1; then
+            export BLOOD_WASM_LD="$(command -v wasm-ld-18)"
+          else
+            test -x /usr/lib/llvm-18/bin/wasm-ld
+            export BLOOD_WASM_LD=/usr/lib/llvm-18/bin/wasm-ld
+          fi
+          test -x "$BLOOD_CC" && test -x "$BLOOD_WASM_LD" && test -x /opt/google/chrome/chrome
+          "$BLOOD_CC" --version
+          "$BLOOD_WASM_LD" --version
+          /opt/google/chrome/chrome --version
+          work="$(mktemp -d "$RUNNER_TEMP/glyphbeat-scalar-chrome.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab "$archive" | sha256sum -c -
+          python3 -B blood/numeric_u28/chrome030/run_chrome.py "$archive" "$work"
+          git diff --exit-code
