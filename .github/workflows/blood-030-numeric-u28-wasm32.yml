@@ -1,0 +1,52 @@
+name: Glyphbeat detached generic scalar Blood 0.0.30 freestanding wasm32
+on:
+  push:
+    branches: ['experiment/blood-0.0.30-numeric-u28-wasm32']
+    paths: ['blood/numeric_u28/wasm030/**', '.github/workflows/blood-030-numeric-u28-wasm32.yml']
+permissions:
+  contents: read
+concurrency:
+  group: glyphbeat-numeric-wasm32-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  detached-numeric-wasm32:
+    if: github.repository == 'JukeNews/glyphbeat' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-0.0.30-numeric-u28-wasm32'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /blood/numeric_u28/
+            /.github/workflows/blood-030-numeric-u28-wasm32.yml
+            /LICENSE
+          sparse-checkout-cone-mode: false
+      - name: Official pinned Linux compiler to freestanding scalar wasm32 and Node V8 proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = ba938fd07166510d5ca065eacd6a9ae834a69572
+          test ! -e index.html
+          export BLOOD_CC="$(command -v clang-18)"
+          if command -v wasm-ld-18 >/dev/null 2>&1; then
+            export BLOOD_WASM_LD="$(command -v wasm-ld-18)"
+          else
+            test -x /usr/lib/llvm-18/bin/wasm-ld
+            export BLOOD_WASM_LD=/usr/lib/llvm-18/bin/wasm-ld
+          fi
+          export NODE_EXE="$(command -v node)"
+          test -x "$BLOOD_CC" && test -x "$BLOOD_WASM_LD" && test -x "$NODE_EXE"
+          "$BLOOD_CC" --version
+          "$BLOOD_WASM_LD" --version
+          "$NODE_EXE" --version
+          work="$(mktemp -d "$RUNNER_TEMP/glyphbeat-scalar-wasm32.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab "$archive" | sha256sum -c -
+          python3 -B blood/numeric_u28/wasm030/run_wasm.py "$archive" "$work"
+          git diff --exit-code
