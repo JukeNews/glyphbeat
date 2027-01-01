@@ -1,0 +1,41 @@
+name: Glyphbeat new generic unsigned numerical codec Blood 0.0.30 macOS ARM64
+on:
+  push:
+    branches: ['experiment/blood-0.0.30-numeric-u28-macos-arm64']
+    paths: ['blood/numeric_u28/**', '.github/workflows/blood-030-numeric-u28-macos.yml']
+permissions:
+  contents: read
+concurrency:
+  group: glyphbeat-numeric-u28-030-macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-macos-arm64:
+    if: github.repository == 'JukeNews/glyphbeat' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-0.0.30-numeric-u28-macos-arm64'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /blood/numeric_u28/
+          sparse-checkout-cone-mode: false
+      - name: Verify native stock toolchain and generic synthetic integer codec
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 'e2a1d7259f998859a89c61570007585e80c70ee4'
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -sm)" = 'Darwin arm64'
+          python3 -B -c 'import platform, sys; assert platform.machine() == "arm64" and sys.version_info >= (3, 11)'
+          export DEVELOPER_DIR="$(xcode-select -p)"
+          export BLOOD_CC="$(xcrun --find clang)"
+          export SDKROOT="$(xcrun --show-sdk-path)"
+          "$BLOOD_CC" --version | grep -E 'Apple clang version (1[789]|[2-9][0-9])\.'
+          work="$(mktemp -d "$RUNNER_TEMP/glyph-u28.XXXXXX")"
+          archive="$work/blood-macos-arm64.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-macos-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed "$archive" | shasum -a 256 -c -
+          python3 -B blood/numeric_u28/run.py "$archive" "$work"

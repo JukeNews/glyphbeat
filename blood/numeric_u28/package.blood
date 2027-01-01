@@ -1,0 +1,11 @@
+Package {
+    name: "glyph_numeric_u28"
+    version: "0.1.0"
+    entry: "glyph_numeric_u28.main"
+    ffi: Ffi {
+        symbols: [
+            "glyphbeat_numeric_u28_pack_v1",
+            "glyphbeat_numeric_u28_unpack_v1",
+        ]
+    }
+}

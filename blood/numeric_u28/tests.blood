@@ -1,0 +1,78 @@
+namespace glyph_numeric_u28.tests
+
+test "literal canonical numerical boundaries" {
+    assert glyph_numeric_u28.codec.pack(0u64) == 4294967296u64
+    assert glyph_numeric_u28.codec.unpack(4294967296u64) == 0u64
+    assert glyph_numeric_u28.codec.pack(1u64) == 4294967297u64
+    assert glyph_numeric_u28.codec.unpack(4294967297u64) == 1u64
+    assert glyph_numeric_u28.codec.pack(126u64) == 4294967422u64
+    assert glyph_numeric_u28.codec.unpack(4294967422u64) == 126u64
+    assert glyph_numeric_u28.codec.pack(127u64) == 4294967423u64
+    assert glyph_numeric_u28.codec.unpack(4294967423u64) == 127u64
+    assert glyph_numeric_u28.codec.pack(128u64) == 8589967616u64
+    assert glyph_numeric_u28.codec.unpack(8589967616u64) == 128u64
+    assert glyph_numeric_u28.codec.pack(129u64) == 8589967617u64
+    assert glyph_numeric_u28.codec.unpack(8589967617u64) == 129u64
+    assert glyph_numeric_u28.codec.pack(16382u64) == 8589999998u64
+    assert glyph_numeric_u28.codec.unpack(8589999998u64) == 16382u64
+    assert glyph_numeric_u28.codec.pack(16383u64) == 8589999999u64
+    assert glyph_numeric_u28.codec.unpack(8589999999u64) == 16383u64
+    assert glyph_numeric_u28.codec.pack(16384u64) == 12893388800u64
+    assert glyph_numeric_u28.codec.unpack(12893388800u64) == 16384u64
+    assert glyph_numeric_u28.codec.pack(16385u64) == 12893388801u64
+    assert glyph_numeric_u28.codec.unpack(12893388801u64) == 16385u64
+    assert glyph_numeric_u28.codec.pack(2097150u64) == 12901678974u64
+    assert glyph_numeric_u28.codec.unpack(12901678974u64) == 2097150u64
+    assert glyph_numeric_u28.codec.pack(2097151u64) == 12901678975u64
+    assert glyph_numeric_u28.codec.unpack(12901678975u64) == 2097151u64
+    assert glyph_numeric_u28.codec.pack(2097152u64) == 19352551424u64
+    assert glyph_numeric_u28.codec.unpack(19352551424u64) == 2097152u64
+    assert glyph_numeric_u28.codec.pack(2097153u64) == 19352551425u64
+    assert glyph_numeric_u28.codec.unpack(19352551425u64) == 2097153u64
+    assert glyph_numeric_u28.codec.pack(268435454u64) == 21474836350u64
+    assert glyph_numeric_u28.codec.unpack(21474836350u64) == 268435454u64
+    assert glyph_numeric_u28.codec.pack(268435455u64) == 21474836351u64
+    assert glyph_numeric_u28.codec.unpack(21474836351u64) == 268435455u64
+}
+
+test "deterministic unsigned numerical round trip" {
+    let seed: u64 = 661491u64
+    for i in 0u64..512u64 {
+        assert i < 512u64
+        seed = (1664525u64 * seed + 1013904223u64) % 268435456u64
+        let packed = glyph_numeric_u28.codec.pack(seed)
+        assert packed != 18446744073709551615u64
+        assert glyph_numeric_u28.codec.unpack(packed) == seed
+        let count = packed / 4294967296u64
+        assert count >= 1u64 && count <= 4u64
+        if seed < 128u64 { assert count == 1u64 }
+        if seed >= 128u64 && seed < 16384u64 { assert count == 2u64 }
+        if seed >= 16384u64 && seed < 2097152u64 { assert count == 3u64 }
+        if seed >= 2097152u64 { assert count == 4u64 }
+    }
+}
+
+test "out of range numerical input is refused" {
+    assert glyph_numeric_u28.codec.pack(268435456u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.pack(4294967296u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.pack(18446744073709551615u64) == 18446744073709551615u64
+}
+
+test "malformed and noncanonical length-tagged payloads are refused" {
+    assert glyph_numeric_u28.codec.unpack(0u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(21474836480u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(4294967424u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(4294967552u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(8589967360u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(8589967744u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(8589934848u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(8590000128u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(12893323520u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(12893356032u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(12893389184u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(12901679104u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(19335840000u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(19352584192u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(19352617344u64) == 18446744073709551615u64
+    assert glyph_numeric_u28.codec.unpack(18446744073709551615u64) == 18446744073709551615u64
+}

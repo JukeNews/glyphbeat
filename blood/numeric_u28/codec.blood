@@ -1,0 +1,49 @@
+namespace glyph_numeric_u28.codec
+
+// Detached generic numerical protocol, not wired into Glyphbeat.
+// Canonical token: high word = byte count (1..4); low word = packed big-endian bytes.
+// All-ones u64 is a semantic rejection, never a valid token or decoded value.
+// No pointers, allocated output, file parsing, audio, or event data.
+const BASE: u64 = 4294967296u64
+const LIMIT: u64 = 268435455u64
+const BAD: u64 = 18446744073709551615u64
+
+@export("glyphbeat_numeric_u28_pack_v1")
+pub fn pack(n: u64) -> u64 {
+    if n > LIMIT { return BAD }
+    if n < 128u64 {
+        return BASE + n
+    }
+    if n < 16384u64 {
+        return 2u64 * BASE + (128u64 + n / 128u64) * 256u64 + n % 128u64
+    }
+    if n < 2097152u64 {
+        return 3u64 * BASE + (128u64 + n / 16384u64) * 65536u64 + (128u64 + (n / 128u64) % 128u64) * 256u64 + n % 128u64
+    }
+    4u64 * BASE + (128u64 + n / 2097152u64) * 16777216u64 + (128u64 + (n / 16384u64) % 128u64) * 65536u64 + (128u64 + (n / 128u64) % 128u64) * 256u64 + n % 128u64
+}
+
+@export("glyphbeat_numeric_u28_unpack_v1")
+pub fn unpack(token: u64) -> u64 {
+    let len = token / BASE
+    let payload = token % BASE
+    let b0 = payload % 256u64
+    if len == 0u64 || len > 4u64 || b0 >= 128u64 { return BAD }
+    if len == 1u64 {
+        if payload >= 128u64 { return BAD }
+        return b0
+    }
+    let b1 = (payload / 256u64) % 256u64
+    if len == 2u64 {
+        if payload >= 65536u64 || b1 <= 128u64 { return BAD }
+        return (b1 - 128u64) * 128u64 + b0
+    }
+    let b2 = (payload / 65536u64) % 256u64
+    if len == 3u64 {
+        if payload >= 16777216u64 || b2 <= 128u64 || b1 < 128u64 { return BAD }
+        return (b2 - 128u64) * 16384u64 + (b1 - 128u64) * 128u64 + b0
+    }
+    let b3 = payload / 16777216u64
+    if b3 <= 128u64 || b2 < 128u64 || b1 < 128u64 { return BAD }
+    (b3 - 128u64) * 2097152u64 + (b2 - 128u64) * 16384u64 + (b1 - 128u64) * 128u64 + b0
+}
